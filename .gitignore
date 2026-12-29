@@ -1,0 +1,28 @@
+# Python bytecode and test/tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local environments and secrets
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Build and distribution outputs
+build/
+dist/
+*.egg-info/
+
+# Local orchestration state
+.pro-dev/progress.json
+
+# Operating system and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
