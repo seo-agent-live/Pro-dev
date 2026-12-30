@@ -156,6 +156,18 @@ class ExecutionTests(unittest.TestCase):
         def execute(self, task, cancel):
             raise ProviderError("simulated timeout")
 
+    class InvalidProvider:
+        name = "invalid"
+
+        def execute(self, task, cancel):
+            return {"content": "this is not an AgentResult"}
+
+    class InterruptedProvider:
+        name = "interrupted"
+
+        def execute(self, task, cancel):
+            raise KeyboardInterrupt
+
     def test_execution_records_result_but_does_not_mark_task_implemented(self):
         provider = self.SuccessfulProvider()
         result = AgentExecutionService().execute(self.store, self.task_id, provider)
@@ -177,6 +189,19 @@ class ExecutionTests(unittest.TestCase):
         other = self.store.add_task("Write UI", specialist="frontend-engineer")
         with self.assertRaisesRegex(EngineError, "must be in_progress"):
             AgentExecutionService().execute(self.store, other["id"], self.SuccessfulProvider())
+
+    def test_invalid_provider_result_is_recorded_as_failure(self):
+        with self.assertRaisesRegex(ProviderError, "invalid or empty"):
+            AgentExecutionService().execute(self.store, self.task_id, self.InvalidProvider())
+        task = self.store.get_task(self.task_id)
+        self.assertEqual(task["executions"][0]["status"], "failed")
+        self.assertEqual(task["status"], "in_progress")
+
+    def test_interruption_records_cancelled_execution(self):
+        with self.assertRaises(KeyboardInterrupt):
+            AgentExecutionService().execute(self.store, self.task_id, self.InterruptedProvider())
+        task = self.store.get_task(self.task_id)
+        self.assertEqual(task["executions"][0]["status"], "cancelled")
 
 
 if __name__ == "__main__":

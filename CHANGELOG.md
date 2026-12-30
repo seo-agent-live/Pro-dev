@@ -22,6 +22,9 @@ All notable changes to PRO DEV are documented here.
 - Added read-only project inventory for languages, dependency manifests, instruction files, relevant paths, secret-like filenames, and common secret values.
 - Added provider and project intelligence tests; live provider connectivity remains unverified.
 - Fixed validator workflow-name extraction and corrected the dependency readiness test expectations; the full suite and validator now pass under Python 3.13.17.
+- Added validation that a task's stored specialist path matches its registry entry, preventing tampered project state from reading files outside the repository into provider context.
+- Added regression checks for invalid provider results and interrupted executions; the PRO DEV suite now contains 33 tests.
+- Built a separate Daymark mobile-first web app exercise with local storage, responsive navigation, input validation, and four Node tests; native-device and interactive browser checks remain unavailable in this environment.
 
 This is a pre-release foundation. Client integration and real-world usability still require verification.
 

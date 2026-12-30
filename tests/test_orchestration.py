@@ -109,6 +109,13 @@ class OrchestrationTests(unittest.TestCase):
         with self.assertRaisesRegex(EngineError, "expected a JSON object"):
             ProjectStore(self.project, self.registry)
 
+    def test_tampered_skill_path_is_rejected_before_provider_context_load(self):
+        task = self.store.add_task("Review API security", specialist="security-engineer")
+        self.store.state["tasks"][0]["skill_path"] = "../../private/credentials.txt"
+        self.store._save()
+        with self.assertRaisesRegex(EngineError, "skill path does not match specialist"):
+            ProjectStore(self.project, self.registry)
+
 
 if __name__ == "__main__":
     unittest.main()

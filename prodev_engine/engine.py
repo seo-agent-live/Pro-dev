@@ -54,9 +54,13 @@ class ProjectStore:
             if not isinstance(task.get("dependencies"), list) or any(dep not in task_ids for dep in task["dependencies"]):
                 raise EngineError(f"Invalid PRO DEV state file: invalid dependencies for {task['id']}")
             try:
-                self.registry.get(task.get("specialist", ""))
+                specialist = self.registry.get(task.get("specialist", ""))
             except ValueError as exc:
                 raise EngineError(f"Invalid PRO DEV state file: {exc}") from exc
+            if task.get("skill_path") != specialist.skill_path:
+                raise EngineError(
+                    f"Invalid PRO DEV state file: skill path does not match specialist {specialist.name}"
+                )
             task.setdefault("executions", [])
 
     @classmethod

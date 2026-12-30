@@ -23,7 +23,8 @@
 - [x] Record provider execution outcomes without automatically marking tasks implemented or complete.
 - [x] Add read-only project inventory, language and manifest detection, task-path ranking, and secret-aware context filtering.
 - [x] Add mock-based provider, execution, and intelligence tests.
-- [x] Run the Python validator and full unittest suite with Python 3.13.17 (30 tests passed).
+- [x] Run the Python validator and full unittest suite with Python 3.13.17 (33 tests passed after stress-test regressions).
+- [x] Validate specialist guide paths from stored task state before execution context reads.
 - [ ] Verify a real provider call and inspect redaction against representative repositories.
 - [ ] Validate installation and skill discovery in real Codex and Claude Code projects.
 
