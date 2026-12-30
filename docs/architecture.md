@@ -17,7 +17,7 @@ Keep engineering knowledge reusable while isolating client-specific integration 
 
 `prodev_engine` is a local, provider-neutral coordination substrate. It discovers specialists from installed `SKILL.md` files, proposes a role from task text, stores tasks and history as JSON, tracks dependencies, records handoffs separately from execution, accepts implementation and verification evidence, and requires an explicit approval action before a verified task becomes complete.
 
-The engine does not call a model, launch a native subagent, edit application code, or establish that submitted evidence is true. A coding assistant or developer performs the work and records the outcome. A failed verification remains failed; a rejected approval returns the task to `in_progress` so changes can be made and re-verified. State writes use an atomic file replacement. Run one writer per project at a time; concurrent writers are not coordinated.
+The engine does not launch a native subagent or edit application code, and it cannot establish that submitted evidence is true. A coding assistant or developer performs the work and records the outcome. A failed verification remains failed; a rejected approval returns the task to `in_progress` so changes can be made and re-verified. State writes use an atomic file replacement protected by a cross-process lock. Each store also checks that the state file has not changed since it was loaded; stale writers receive an error instead of overwriting newer task history. After a conflict, reload the project state before retrying.
 
 The provider boundary currently consists of specialist metadata and handoff records. Provider adapters that launch real agent processes, permissions, retries, and execution sandboxes remain future work.
 

@@ -47,6 +47,16 @@ class FrameworkTests(unittest.TestCase):
             self.assertFalse(target.exists())
             self.assertIn("Would copy", messages[0])
 
+    def test_installer_excludes_generated_bytecode_and_caches(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "source"
+            (source / "prodev_engine/__pycache__").mkdir(parents=True)
+            (source / "prodev_engine/__init__.py").write_text("", encoding="utf-8")
+            (source / "prodev_engine/__pycache__/__init__.cpython-313.pyc").write_bytes(b"cache")
+            files = {path.as_posix() for path in installer.collect_files(source, "codex")}
+            self.assertIn("prodev_engine/__init__.py", files)
+            self.assertFalse(any("__pycache__" in path or path.endswith(".pyc") for path in files))
+
     def test_installer_refuses_collisions_without_partial_copy(self):
         with tempfile.TemporaryDirectory() as temp:
             target = Path(temp) / "app"

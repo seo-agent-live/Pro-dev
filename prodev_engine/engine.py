@@ -1,10 +1,12 @@
 """A provider-neutral, local-first task lifecycle and approval engine."""
 from datetime import datetime, timezone
+from contextlib import contextmanager
+import hashlib
 import json
 import os
 from pathlib import Path
 import tempfile
-from typing import Any
+from typing import Any, Iterator
 from uuid import uuid4
 
 from .registry import SpecialistRegistry
@@ -17,6 +19,35 @@ class EngineError(Exception):
     """A user-correctable project or task lifecycle error."""
 
 
+@contextmanager
+def _state_file_lock(path: Path) -> Iterator[None]:
+    """Serialize state replacements across processes on Windows and POSIX."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as handle:
+        if os.name == "nt":
+            import msvcrt
+
+            handle.seek(0, os.SEEK_END)
+            if handle.tell() == 0:
+                handle.write(b"\0")
+                handle.flush()
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -27,12 +58,15 @@ class ProjectStore:
     def __init__(self, project_root: Path, registry: SpecialistRegistry):
         self.project_root = project_root.resolve()
         self.state_path = self.project_root / ".pro-dev" / "progress.json"
+        self._lock_path = self.state_path.with_name("progress.lock")
         self.registry = registry
         try:
-            self.state = json.loads(self.state_path.read_text(encoding="utf-8"))
+            raw_state = self.state_path.read_bytes()
+            self.state = json.loads(raw_state.decode("utf-8"))
+            self._loaded_digest = hashlib.sha256(raw_state).digest()
         except FileNotFoundError as exc:
             raise EngineError("PRO DEV is not initialized here. Run the 'init' command first.") from exc
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise EngineError(f"Cannot read project state: {exc}") from exc
         if not isinstance(self.state, dict):
             raise EngineError("Invalid PRO DEV state file: expected a JSON object")
@@ -51,10 +85,17 @@ class ProjectStore:
                 raise EngineError(f"Invalid PRO DEV state file: duplicate task ID {task['id']}")
             task_ids.add(task["id"])
         for task in self.state["tasks"]:
-            if not isinstance(task.get("dependencies"), list) or any(dep not in task_ids for dep in task["dependencies"]):
+            dependencies = task.get("dependencies")
+            if (not isinstance(dependencies, list)
+                    or any(not isinstance(dep, str) or dep not in task_ids for dep in dependencies)
+                    or len(dependencies) != len(set(dependencies))
+                    or task["id"] in dependencies):
                 raise EngineError(f"Invalid PRO DEV state file: invalid dependencies for {task['id']}")
+            specialist_name = task.get("specialist", "")
+            if not isinstance(specialist_name, str):
+                raise EngineError(f"Invalid PRO DEV state file: invalid specialist for {task['id']}")
             try:
-                specialist = self.registry.get(task.get("specialist", ""))
+                specialist = self.registry.get(specialist_name)
             except ValueError as exc:
                 raise EngineError(f"Invalid PRO DEV state file: {exc}") from exc
             if task.get("skill_path") != specialist.skill_path:
@@ -96,7 +137,15 @@ class ProjectStore:
                 os.unlink(temp_name)
 
     def _save(self) -> None:
-        self._atomic_write(self.state_path, self.state)
+        with _state_file_lock(self._lock_path):
+            try:
+                current_digest = hashlib.sha256(self.state_path.read_bytes()).digest()
+            except OSError as exc:
+                raise EngineError("Project state changed or became unavailable; reload before saving") from exc
+            if current_digest != self._loaded_digest:
+                raise EngineError("Project state changed in another process; reload before saving to avoid overwriting work")
+            self._atomic_write(self.state_path, self.state)
+            self._loaded_digest = hashlib.sha256(self.state_path.read_bytes()).digest()
 
     def _task(self, task_id: str) -> dict[str, Any]:
         for task in self.state["tasks"]:

@@ -116,6 +116,21 @@ class OrchestrationTests(unittest.TestCase):
         with self.assertRaisesRegex(EngineError, "skill path does not match specialist"):
             ProjectStore(self.project, self.registry)
 
+    def test_stale_store_cannot_overwrite_newer_project_state(self):
+        stale = ProjectStore(self.project, self.registry)
+        self.store.add_task("First writer")
+        with self.assertRaisesRegex(EngineError, "changed in another process"):
+            stale.add_task("Stale writer")
+        reloaded = ProjectStore(self.project, self.registry)
+        self.assertEqual([task["title"] for task in reloaded.state["tasks"]], ["First writer"])
+
+    def test_malformed_dependency_types_fail_with_state_error(self):
+        task = self.store.add_task("Validate state")
+        self.store.state["tasks"][0]["dependencies"] = [[task["id"]]]
+        self.store._atomic_write(self.store.state_path, self.store.state)
+        with self.assertRaisesRegex(EngineError, "invalid dependencies"):
+            ProjectStore(self.project, self.registry)
+
 
 if __name__ == "__main__":
     unittest.main()

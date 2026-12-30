@@ -12,7 +12,15 @@ class AgentExecutionService:
         task = store.get_task(task_id)
         if task["status"] != "in_progress":
             raise EngineError(f"Task {task_id} must be in_progress before provider execution")
-        guide = (store.project_root / task["skill_path"]).read_text(encoding="utf-8")
+        guide_path = store.project_root / task["skill_path"]
+        try:
+            resolved_guide = guide_path.resolve(strict=True)
+            resolved_guide.relative_to(store.project_root)
+            if not resolved_guide.is_file():
+                raise ValueError("not a regular file")
+            guide = resolved_guide.read_text(encoding="utf-8")
+        except (OSError, ValueError) as exc:
+            raise EngineError("Specialist guide is missing or resolves outside the project") from exc
         snapshot = ProjectIntelligence.inspect(store.project_root, f"{task['title']} {task['description']}")
         agent_input = AgentTaskInput(task_id=task_id, project_name=store.state["project"]["name"],
                                      specialist=task["specialist"], specialist_instructions=guide,

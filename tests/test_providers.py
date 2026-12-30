@@ -203,6 +203,21 @@ class ExecutionTests(unittest.TestCase):
         task = self.store.get_task(self.task_id)
         self.assertEqual(task["executions"][0]["status"], "cancelled")
 
+    def test_specialist_guide_resolution_cannot_escape_project(self):
+        guide = self.root / ".agents/skills/backend-engineer/SKILL.md"
+        external = Path(self.temp.name) / "private-guide.md"
+        external.write_text("private context", encoding="utf-8")
+        original_resolve = Path.resolve
+
+        def resolve_guide(path, *args, **kwargs):
+            if path == guide:
+                return external.resolve()
+            return original_resolve(path, *args, **kwargs)
+
+        with patch.object(Path, "resolve", resolve_guide):
+            with self.assertRaisesRegex(EngineError, "resolves outside the project"):
+                AgentExecutionService().execute(self.store, self.task_id, self.SuccessfulProvider())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,6 +11,16 @@ RUNTIME_DIRS = {
     "codex": [Path(".agents/skills")],
     "claude": [Path(".claude/skills"), Path(".claude/agents")],
 }
+GENERATED_DIRS = {".git", ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",
+                  "node_modules", "build", "dist"}
+GENERATED_SUFFIXES = {".pyc", ".pyo"}
+
+
+def _is_installable(path: Path, source: Path) -> bool:
+    relative = path.relative_to(source)
+    return (not path.is_symlink()
+            and not any(part in GENERATED_DIRS for part in relative.parts[:-1])
+            and path.suffix.casefold() not in GENERATED_SUFFIXES)
 
 
 def collect_files(source: Path, runtime: str) -> list[Path]:
@@ -18,10 +28,12 @@ def collect_files(source: Path, runtime: str) -> list[Path]:
     selected = [runtime] if runtime != "both" else ["codex", "claude"]
     files = list(COMMON_FILES)
     for directory in COMMON_DIRS:
-        files.extend(path.relative_to(source) for path in (source / directory).rglob("*") if path.is_file())
+        files.extend(path.relative_to(source) for path in (source / directory).rglob("*")
+                     if path.is_file() and _is_installable(path, source))
     for name in selected:
         for directory in RUNTIME_DIRS[name]:
-            files.extend(path.relative_to(source) for path in (source / directory).rglob("*") if path.is_file())
+            files.extend(path.relative_to(source) for path in (source / directory).rglob("*")
+                         if path.is_file() and _is_installable(path, source))
     return sorted(set(files), key=lambda path: path.as_posix())
 
 
