@@ -23,15 +23,20 @@
 - [x] Record provider execution outcomes without automatically marking tasks implemented or complete.
 - [x] Add read-only project inventory, language and manifest detection, task-path ranking, and secret-aware context filtering.
 - [x] Add mock-based provider, execution, and intelligence tests.
-- [x] Run the Python validator and full unittest suite with Python 3.13.17 (37 tests passed after state-safety regressions).
+- [x] Run the Python validator and full unittest suite with Python 3.13.17 (47 tests passed after CLI execution coverage).
 - [x] Validate specialist guide paths from stored task state before execution context reads.
 - [x] Prevent stale orchestration stores from overwriting newer state with cross-process locking and conflict detection.
-- [ ] Verify a real provider call and inspect redaction against representative repositories.
+- [x] Add a Codex CLI adapter with authentication checks, workspace-scoped execution, timeout/cancellation handling, and file-change evidence.
+- [x] Verify one real Codex coding task in a disposable project; no PRO DEV files were used as the test target.
+- [ ] Verify a live Claude Code execution and inspect redaction against representative repositories.
 - [ ] Validate installation and skill discovery in real Codex and Claude Code projects.
 
 ## v0.4 — Runtime integration
+- [x] Add opt-in Codex CLI execution through the provider contract.
+- [x] Add Claude Code CLI adapter and explicit unavailable-provider reporting.
 - [ ] Verify Codex skill discovery against the supported client release.
 - [ ] Verify Claude Code skill and agent discovery against the supported client release.
+- [ ] Verify Claude Code CLI flags and live execution against an installed supported release.
 - [ ] Add update and uninstall support with preview and collision handling.
 - [ ] Add a sample project walkthrough.
 - [ ] Add CI compatibility matrix.
@@ -43,9 +48,9 @@
 - [ ] Add configurable project policy profiles.
 
 ## Future — Controlled AI application builder
-- [ ] Codex and Claude Code process/runtime adapters.
-- [ ] Sandboxed execution and audit logs.
-- [ ] Provider-backed specialist execution and iterative implementation.
+- [ ] Automated sequential workflows across specialist tasks with dependency-aware handoffs.
+- [ ] Stronger OS-level read isolation for secret files and durable execution logs.
+- [ ] Retry and resume support for interrupted local CLI sessions.
 - [ ] Optional deployment integrations.
 
 Roadmap items are proposals, not implemented capabilities.

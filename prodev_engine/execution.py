@@ -26,7 +26,8 @@ class AgentExecutionService:
                                      specialist=task["specialist"], specialist_instructions=guide,
                                      title=task["title"], description=task["description"],
                                      dependencies=tuple(task["dependencies"]),
-                                     project_context=snapshot.to_context())
+                                     project_context=snapshot.to_context(),
+                                     project_root=str(store.project_root))
         execution_id = store.begin_execution(task_id, provider.name)
         try:
             result = provider.execute(agent_input, cancel or Event())
@@ -36,15 +37,18 @@ class AgentExecutionService:
             store.finish_execution(task_id, execution_id, "cancelled", error="Interrupted by user")
             raise
         except ProviderCancelled as exc:
-            store.finish_execution(task_id, execution_id, "cancelled", error=str(exc))
+            store.finish_execution(task_id, execution_id, "cancelled", error=str(exc),
+                                   changed_files=exc.changed_files, exit_code=exc.exit_code)
             raise
         except ProviderError as exc:
-            store.finish_execution(task_id, execution_id, "failed", error=str(exc))
+            store.finish_execution(task_id, execution_id, "failed", error=str(exc),
+                                   changed_files=exc.changed_files, exit_code=exc.exit_code)
             raise
         except Exception as exc:
             safe_error = f"Provider adapter failed with {type(exc).__name__}"
             store.finish_execution(task_id, execution_id, "failed", error=safe_error)
             raise ProviderError(safe_error) from None
         store.finish_execution(task_id, execution_id, "completed", summary=result.content[:500],
-                               provider_request_id=result.request_id)
+                               provider_request_id=result.request_id, changed_files=result.changed_files,
+                               exit_code=result.exit_code)
         return result

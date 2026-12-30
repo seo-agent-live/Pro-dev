@@ -4,7 +4,7 @@
 
 PRO DEV helps AI coding assistants work through software projects with clearer roles, repeatable workflows, explicit quality gates, and evidence-based reporting.
 
-> Status: provider-backed orchestration foundation — 0.3.0-pre. A configured OpenAI-compatible endpoint can return specialist task output. Provider calls are opt-in; returned content does not change application files or complete tasks.
+> Status: local provider execution foundation — 0.3.0-pre. Authenticated Codex CLI tasks can make project-file changes; Claude Code has an adapter that requires a local CLI install. The OpenAI-compatible HTTP adapter returns text only. Every provider call is opt-in, and results still require separate implementation, verification, and approval steps.
 
 ## Why PRO DEV?
 
@@ -82,12 +82,13 @@ The engine records work in `.pro-dev/progress.json` under the target project. Fr
 
 ```bash
 python -m prodev_engine specialists
+python -m prodev_engine providers
 python -m prodev_engine inspect --task "API endpoint"
 python -m prodev_engine init --name "My application"
 python -m prodev_engine task add --title "Define the API" --description "Specify endpoint contracts"
 python -m prodev_engine task assign T-0001
 python -m prodev_engine task start T-0001
-python -m prodev_engine task execute T-0001
+python -m prodev_engine task execute T-0001 --provider codex
 python -m prodev_engine task implement T-0001 --summary "Documented the contract" --evidence docs/api.md
 python -m prodev_engine task verify T-0001 --passed --evidence "API contract reviewed"
 python -m prodev_engine task request-approval T-0001
@@ -95,7 +96,7 @@ python -m prodev_engine task approve T-0001 --by "Project owner"
 python -m prodev_engine status
 ```
 
-Task creation proposes a specialist and records a handoff; it does not claim the specialist ran. `inspect` reads a local snapshot without provider access. `task execute` makes a real provider request only when configured with `OPENAI_API_KEY` and `PRODEV_MODEL`; it returns text but never applies edits or marks the task implemented. The implementer records actual changes, a verification step records evidence, and only explicit approval marks a task complete. Failed verification can be reopened with a reason; approval rejection returns work for changes. Tasks that depend on unfinished tasks cannot start. See [provider setup](docs/providers.md). Use `python -m prodev_engine --help` and `python -m prodev_engine task --help` for commands.
+Task creation proposes a specialist and records a handoff; it does not claim the specialist ran. `inspect` reads a local snapshot without provider access. `providers` checks CLI installation/authentication and OpenAI-compatible configuration. `task execute` can invoke Codex or Claude Code to edit files in a clean project, or call an OpenAI-compatible endpoint for text output. Local CLI execution records its exit code and detected changed paths; it does not mark a task implemented. Review the diff, run verification, record evidence, and request approval separately. Failed verification can be reopened with a reason; approval rejection returns work for changes. Tasks that depend on unfinished tasks cannot start. See [provider setup](docs/providers.md). Use `python -m prodev_engine --help` and `python -m prodev_engine task --help` for commands.
 
 ## Available capabilities
 
@@ -111,7 +112,7 @@ Task creation proposes a specialist and records a handoff; it does not claim the
 | Validation | `scripts/validate.py` | Checks adapter parity, required content, metadata, inventories and internal links |
 | Orchestration | `prodev_engine/` | Local specialist discovery, task/dependency lifecycle, evidence, history and approval CLI |
 | Project intelligence | `prodev_engine/intelligence.py` | Read-only file inventory, language/manifest detection, instruction loading and secret-path exclusion |
-| Provider adapter | `prodev_engine/providers/` | Extensible provider contract and OpenAI-compatible HTTP adapter |
+| Provider adapters | `prodev_engine/providers/` | OpenAI-compatible HTTP, Codex CLI, and Claude Code CLI adapters |
 
 ## Validation
 

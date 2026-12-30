@@ -12,9 +12,9 @@ PRO DEV separates reusable Markdown guidance from runtime-specific files.
 
 | Provider path | Status |
 |---|---|
-| OpenAI-compatible Chat Completions | Implemented with an opt-in stdlib HTTP adapter; mock-tested only, no live endpoint or credentials verified |
-| Codex programmatic runtime | Not implemented in this Python package |
-| Claude Code runtime | Not implemented in this Python package |
+| OpenAI-compatible Chat Completions | Implemented with an opt-in stdlib HTTP adapter; mock-tested only, no live endpoint verified |
+| Codex CLI | Implemented through non-interactive `codex exec`; CLI/auth verified and one isolated live file-edit task completed |
+| Claude Code CLI | Adapter implemented with non-interactive print mode; no local CLI available, so live interface and execution remain unverified |
 
 The project skills can guide Codex and Claude Code when those clients load them. That is separate from the orchestration engine launching or managing those clients as provider processes.
 

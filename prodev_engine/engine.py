@@ -283,7 +283,8 @@ class ProjectStore:
         execution_id = uuid4().hex
         task["executions"].append({"id": execution_id, "provider": provider,
                                    "status": "running", "started_at": now(), "finished_at": None,
-                                   "summary": None, "error": None, "provider_request_id": None})
+                                   "summary": None, "error": None, "provider_request_id": None,
+                                   "changed_files": [], "exit_code": None})
         task["updated_at"] = now()
         self._event("provider_execution_started", task_id, execution_id=execution_id, provider=provider)
         self._save()
@@ -291,7 +292,8 @@ class ProjectStore:
 
     def finish_execution(self, task_id: str, execution_id: str, status: str, *,
                          summary: str | None = None, error: str | None = None,
-                         provider_request_id: str | None = None) -> dict[str, Any]:
+                         provider_request_id: str | None = None,
+                         changed_files: tuple[str, ...] = (), exit_code: int | None = None) -> dict[str, Any]:
         if status not in {"completed", "failed", "cancelled"}:
             raise EngineError(f"Invalid provider execution outcome: {status}")
         task = self._task(task_id)
@@ -299,7 +301,8 @@ class ProjectStore:
         if execution is None or execution["status"] != "running":
             raise EngineError(f"Execution is missing or no longer running: {execution_id}")
         execution.update({"status": status, "finished_at": now(), "summary": summary,
-                          "error": error, "provider_request_id": provider_request_id})
+                          "error": error, "provider_request_id": provider_request_id,
+                          "changed_files": list(changed_files), "exit_code": exit_code})
         task["updated_at"] = now()
         self._event(f"provider_execution_{status}", task_id, execution_id=execution_id)
         self._save()

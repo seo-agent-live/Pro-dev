@@ -14,7 +14,7 @@ awaiting_approval → in_progress (changes requested)
 
 `assign` stores a handoff record and keeps `execution_claimed` false. `implement` records an execution summary and evidence. `verify` needs evidence and records a pass or fail. `approve --by NAME` is the explicit human checkpoint that allows completion. Dependencies must be complete before a dependent task can start. All state and event history are kept in `.pro-dev/progress.json`.
 
-The engine records assignments separately from provider execution. An explicit `task execute` may call the configured OpenAI-compatible text endpoint, but does not launch Codex or Claude Code, apply returned code, or prove that tests passed. See [provider setup](providers.md), [architecture](architecture.md), and [getting started](getting-started.md) for limits and commands.
+The engine records assignments separately from provider execution. An explicit `task execute` can run Codex or Claude Code in the selected project, or call the configured OpenAI-compatible text endpoint. Local CLI results include detected changed paths and exit status, but do not prove that tests passed and do not mark the task implemented. Review the diff, run verification, and record evidence before approval. See [provider setup](providers.md), [architecture](architecture.md), and [getting started](getting-started.md) for limits and commands.
 
 ## Role selection
 
